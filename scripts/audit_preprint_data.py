@@ -37,6 +37,8 @@ def audit(primary, external):
     p_conflicts = p.groupby("raw_key")["label"].nunique()
     p = p[~p["raw_key"].isin(p_conflicts[p_conflicts > 1].index)].copy()
     p = p.drop_duplicates("raw_key").reset_index(drop=True)
+    primary_after_dedup = len(p)
+    p = p[p["processed_key"].str.len() > 0].reset_index(drop=True)
     e = e.drop_duplicates(["raw_key", "label"]).reset_index(drop=True)
     train, rest = train_test_split(p, test_size=0.30, random_state=42, stratify=p["label"])
     val, test = train_test_split(rest, test_size=0.50, random_state=42, stratify=rest["label"])
@@ -44,6 +46,7 @@ def audit(primary, external):
     e = e[~e["raw_key"].isin(set(p["raw_key"]))].copy()
     return {
         "note": "Exact processed-key collisions are a leakage diagnostic; this does not exclude near-duplicate campaigns. External labels retain their source semantics.",
+        "primary_after_dedup": primary_after_dedup,
         "counts": {n: len(d) for n,d in [("primary",p),("train",train),("validation",val),("test",test),("external_after_raw_overlap_removal",e)]},
         "external_raw_overlap_unique_keys": overlap_raw,
         "processed_key_overlap": {n: shared(a,b,"processed_key") for n,a,b in [("train_validation",train,val),("train_test",train,test),("validation_test",val,test),("primary_external",p,e)]},
