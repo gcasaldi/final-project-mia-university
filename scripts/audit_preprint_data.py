@@ -24,7 +24,7 @@ def clean(df):
     df["label"] = df["label"].astype(int)
     df["raw_key"] = df["text_combined"].map(key)
     df["processed_key"] = df["text_combined"].map(preprocess_text).map(key)
-    return df[df["raw_key"].str.len() > 0].copy()
+    return df.copy()
 
 def conflicts(df, column):
     return int((df.groupby(column)["label"].nunique() > 1).sum())
@@ -34,6 +34,7 @@ def shared(a, b, column):
 
 def audit(primary, external):
     p, e = clean(primary), clean(external)
+    e = e[e["raw_key"].str.len() > 0].copy()
     p_conflicts = p.groupby("raw_key")["label"].nunique()
     p = p[~p["raw_key"].isin(p_conflicts[p_conflicts > 1].index)].copy()
     p = p.drop_duplicates("raw_key").reset_index(drop=True)
